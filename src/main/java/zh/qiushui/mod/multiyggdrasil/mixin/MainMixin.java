@@ -15,7 +15,8 @@ public class MainMixin {
             value = "INVOKE",
             target = "Lnet/minecraft/server/Services;create("
                      + "Lcom/mojang/authlib/yggdrasil/YggdrasilAuthenticationService;Ljava/io/File;)"
-                     + "Lnet/minecraft/server/Services;"))
+                     + "Lnet/minecraft/server/Services;"),
+        index = 0)
     private static YggdrasilAuthenticationService createBetter(YggdrasilAuthenticationService authenticationService) {
         return new BetterYggdrasilAuthService(authenticationService.getProxy());
     }
