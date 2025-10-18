@@ -53,7 +53,7 @@ public class BetterYggdrasilAuthService extends YggdrasilAuthenticationService {
         super(proxy);
         this.clientToken = clientToken;
         this.environments = environments;
-        LOGGER.info("Environments: {}", environments);
+        LOGGER.debug("Environments: {}", environments);
     }
 
     private static List<Environment> determineEnvironment() {

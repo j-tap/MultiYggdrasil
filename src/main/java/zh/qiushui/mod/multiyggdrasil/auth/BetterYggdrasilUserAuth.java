@@ -96,7 +96,7 @@ public class BetterYggdrasilUserAuth extends HttpUserAuthentication {
             throw new InvalidCredentialsException("Invalid password");
         }
 
-        LOGGER.info("Logging in with username & password");
+        LOGGER.debug("Logging in with username & password");
 
         final AuthenticationRequest request = new AuthenticationRequest(getAgent(), getUsername(), getPassword(), clientToken);
         final AuthenticationResponse response = getAuthenticationService().makeRequest(
@@ -151,10 +151,10 @@ public class BetterYggdrasilUserAuth extends HttpUserAuthentication {
             throw new InvalidCredentialsException("Invalid access token");
         }
 
-        LOGGER.info("Logging in with access token");
+        LOGGER.debug("Logging in with access token");
 
         if (checkTokenValidity()) {
-            LOGGER.debug("Skipping refresh call as we're safely logged in.");
+        LOGGER.debug("Skipping refresh call as we're safely logged in.");
             isOnline = true;
             return;
         }

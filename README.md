@@ -6,50 +6,67 @@
 [![Github License](https://img.shields.io/github/license/QiuShui1012/MultiYggdrasil)](https://github.com/QiuShui1012/MultiYggdrasil/blob/neoforge/LICENSE.txt)
 [![QQ Group](https://img.shields.io/badge/QQ%20group-108917413-yellow)](https://qm.qq.com/q/XJGuYx9W6u)
 
-**简体中文** | [English](README.en.md)
+[简体中文](README.ch.md) | **Chinese**
 
 </div>
 
-## 概述
+## Summary
 
-MultiYggdrasil 是一个运行于 Forge | ~~Fabric~~ | NeoForge 的仅服务端模组，
-这意味着它在客户端上完全没有作用。  
-它允许服务器设置多个Yggdrasil API来源，包括正版和其它外置登录。  
-配置设计参考了[MultiLogin](https://github.com/CaaMoe/MultiLogin)，
-部分代码来自[authlib-injector](https://github.com/yushijinhun/authlib-injector/)，遵循APGL-3.0版权。  
-~~缝合怪~~
+MultiYggdrasil is a ~~Forge | Fabric |~~ NeoForge server-side only mod,
+this means running on client will not provide any function.  
+It allows the server to set multiple Yggdrasil API sources, including the official and other external authentication servers.  
+Config design is inspired by [MultiLogin](https://github.com/CaaMoe/MultiLogin),
+Some codes are borrowed from [authlib-injector](https://github.com/yushijinhun/authlib-injector/) under the AGPL-3.0 license.  
 
-## 安装
+## Ely.by Authentication Support
 
-Java需求跟随Minecraft版本，无需安装 `authlib-injector` ，没有任何前置模组，也不需要添加和更改 `JVM` 参数
+This mod now supports [Ely.by](https://ely.by/) authentication service, which provides an alternative to Mojang's authentication system.  
+**Important**: To use Ely.by authentication, clients must have [authlib-injector](https://github.com/yushijinhun/authlib-injector/) installed in their launcher.
 
-与其它大部分模组一致，仅需三步：
-1. [下载](https://github.com/QiuShui1012/MultiYggdrasil/releases/latest) 模组
-2. 丢进 mods
-3. 启动服务器
+For detailed information about Ely.by authentication setup and usage, please refer to:
+- [Ely.by Documentation](https://docs.ely.by/en/minecraft-auth.html)
+- [Ely.by Website](https://ely.by/)
 
-## 配置
+~~patchwork~~
 
-一个模板：
+## Deploy
+
+Java requirement follows Minecraft versions, no need to install `authlib-injector` for server-side, no pre mods, and no need to add or modify `JVM` arguments.
+
+**Note**: If you plan to use Ely.by authentication, clients must have `authlib-injector` installed in their launcher. See the [Ely.by Documentation](https://docs.ely.by/en/minecraft-auth.html) for detailed setup instructions.
+
+Same as the most part of other mods, there are only three steps:
+1. [Download](https://github.com/QiuShui1012/MultiYggdrasil/releases/latest) mod
+2. Throw it into mods
+3. Launch the server
+
+## Configuration
+
+A template:
 ```toml
-# 该配置路径位于 config/multi-yggdrasil.toml
-[SomeRandomMirror]                       # 名称，可随意设置，无影响
-type = "OFFICIAL"                        # 类型，目前支持“OFFICIAL”和“BLESSING_SKIN”
-authHost = "https://a.random.mirror"     # (1.20.2-) “OFFICIAL”类型的特定值，URL结尾*不应有*/，但是有也可以
-accountsHost = "https://a.random.mirror" # (1.20.3-) “OFFICIAL”类型的特定值，URL结尾*不应有*/，但是有也可以
-sessionHost = "https://a.random.mirror"  # “OFFICIAL”类型的特定值，URL结尾*不应有*/，但是有也可以
-ordinal = 0                              # 序号，决定了该来源的使用顺序
+# This config is located at config/multi-yggdrasil.toml
+[SomeRandomMirror]                       # The name, can be set freely, has no impacts.
+type = "OFFICIAL"                        # The type, now has 3 types, "OFFICIAL", "BLESSING_SKIN", and "ELY_BY".
+authHost = "https://a.random.mirror"     # (1.20.2-) The specific value of "OFFICIAL" type. The tail of URL *should not* has '/'.
+accountsHost = "https://a.random.mirror" # (1.20.3-) The specific value of "OFFICIAL" type. The tail of URL *should not* has '/'.
+sessionHost = "https://a.random.mirror"  # The specific value of "OFFICIAL" type. The tail of URL *should not* has '/'.
+ordinal = 0                              # The ordinal, decided the order of use for this source
 
 [MojangOfficialAPI]
-type = "OFFICIAL"                        # “OFFICIAL”类型可以没有sessionHost属性值，此时会使用官方API
-ordinal = 1
+type = "OFFICIAL"                        # When using "OFFICIAL" type, there can be no sessionHost property,
+ordinal = 1                              # and it will use the official API.
+
+[ElyBy]
+type = "ELY_BY"                          # Ely.by authentication service
+apiRoot = "https://authserver.ely.by"   # Ely.by API root URL (without trailing slash)
+ordinal = 2
 
 [LittleSkin]
-type = "BLESSING_SKIN"                   # ↙ “BLESSING_SKIN”类型的特定值，URL结尾*应有*/，但是没有也可以
-apiRoot = "https://littleskin.cn/api/yggdrasil/"  
-ordinal = 2
+type = "BLESSING_SKIN"                   # ↙ The specific value of "BLESSING_SKIN" type. The tail of URL *should* has '/'.
+apiRoot = "https://littleskin.cn/api/yggdrasil/"
+ordinal = 3
 ```
 
-## 版本支持情况
-1.19.1-：接受支持请求，若无请求则不做测试/修bug/移植
-1.19.1+：LTS长期支持
+## Version Supporting
+1.19.1-: Accept supporting requests. If there are no requests, we will not do any tests, fix bugs, or porting.  
+1.19.1+: LTS.  
