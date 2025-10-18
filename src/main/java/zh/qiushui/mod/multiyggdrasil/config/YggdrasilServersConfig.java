@@ -9,6 +9,7 @@ import zh.qiushui.mod.multiyggdrasil.auth.BetterYggdrasilServicesKeyInfo;
 import zh.qiushui.mod.multiyggdrasil.util.ParseUtil;
 import zh.qiushui.mod.multiyggdrasil.yggdrasil.BaseYggdrasilSource;
 import zh.qiushui.mod.multiyggdrasil.yggdrasil.BlessingSkinYggdrasilSource;
+import zh.qiushui.mod.multiyggdrasil.yggdrasil.ElyByYggdrasilSource;
 import zh.qiushui.mod.multiyggdrasil.yggdrasil.OfficialYggdrasilSource;
 import zh.qiushui.mod.multiyggdrasil.yggdrasil.YggdrasilSourceType;
 
@@ -27,8 +28,11 @@ public record YggdrasilServersConfig(List<BaseYggdrasilSource> sources) {
             YggdrasilEnvironment.PROD.getEnvironment().getAuthHost(),
             YggdrasilEnvironment.PROD.getEnvironment().getAccountsHost(),
             YggdrasilEnvironment.PROD.getEnvironment().getSessionHost(),
-            0),
-        new BlessingSkinYggdrasilSource("LittleSkin", "https://littleskin.cn/api/yggdrasil/", 1)));
+            0
+        ),
+        new ElyByYggdrasilSource("ElyBy", "https://authserver.ely.by", 1),
+        new BlessingSkinYggdrasilSource("LittleSkin", "https://littleskin.cn/api/yggdrasil/", 2)
+    ));
     private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("multi-yggdrasil.toml");
 
     public static void save(YggdrasilServersConfig config) {
@@ -63,47 +67,68 @@ public record YggdrasilServersConfig(List<BaseYggdrasilSource> sources) {
             return DEFAULT;
         }
 
-        List<BaseYggdrasilSource> sourceList = new ArrayList<>();
-        for (var sourceRaw : config.entrySet()) {
-            String name = sourceRaw.getKey();
-            YggdrasilSourceType type = YggdrasilSourceType.valueOf(config.getString(name.concat(".type")).toUpperCase(Locale.ROOT));
-            int ordinal = config.getLong(name.concat(".ordinal")).intValue();
-            if (ordinal < 0) throw new IllegalArgumentException("The ordinal cannot be lesser than 0! From source " + name);
-            sourceList.add(switch (type) {
-                case OFFICIAL -> {
-                    String authHost = config.getString(name.concat(".authHost"));
-                    if (authHost == null) {
-                        authHost = YggdrasilEnvironment.PROD.getEnvironment().getAuthHost();
-                    }
-                    if (authHost.endsWith("/")) {
-                        authHost = authHost.substring(0, authHost.length() - 1);
-                    }
-                    String accountsHost = config.getString(name.concat(".accountsHost"));
-                    if (accountsHost == null) {
-                        accountsHost = YggdrasilEnvironment.PROD.getEnvironment().getAccountsHost();
-                    }
-                    if (accountsHost.endsWith("/")) {
-                        accountsHost = accountsHost.substring(0, accountsHost.length() - 1);
-                    }
-                    String sessionHost = config.getString(name.concat(".sessionHost"));
-                    if (sessionHost == null) {
-                        sessionHost = YggdrasilEnvironment.PROD.getEnvironment().getSessionHost();
-                    }
-                    if (sessionHost.endsWith("/")) {
-                        sessionHost = sessionHost.substring(0, sessionHost.length() - 1);
-                    }
-                    yield new OfficialYggdrasilSource(name, authHost, accountsHost, sessionHost, ordinal);
+        try {
+            List<BaseYggdrasilSource> sourceList = new ArrayList<>();
+            for (var sourceRaw : config.entrySet()) {
+                try {
+                    String name = sourceRaw.getKey();
+                    YggdrasilSourceType type = YggdrasilSourceType.valueOf(config.getString(name.concat(".type")).toUpperCase(Locale.ROOT));
+                    int ordinal = config.getLong(name.concat(".ordinal")).intValue();
+                    if (ordinal < 0) throw new IllegalArgumentException("The ordinal cannot be lesser than 0! From source " + name);
+                    sourceList.add(switch (type) {
+                        case OFFICIAL -> {
+                            String authHost = config.getString(name.concat(".authHost"));
+                            if (authHost == null) {
+                                authHost = YggdrasilEnvironment.PROD.getEnvironment().getAuthHost();
+                            }
+                            if (authHost.endsWith("/")) {
+                                authHost = authHost.substring(0, authHost.length() - 1);
+                            }
+                            String accountsHost = config.getString(name.concat(".accountsHost"));
+                            if (accountsHost == null) {
+                                accountsHost = YggdrasilEnvironment.PROD.getEnvironment().getAccountsHost();
+                            }
+                            if (accountsHost.endsWith("/")) {
+                                accountsHost = accountsHost.substring(0, accountsHost.length() - 1);
+                            }
+                            String sessionHost = config.getString(name.concat(".sessionHost"));
+                            if (sessionHost == null) {
+                                sessionHost = YggdrasilEnvironment.PROD.getEnvironment().getSessionHost();
+                            }
+                            if (sessionHost.endsWith("/")) {
+                                sessionHost = sessionHost.substring(0, sessionHost.length() - 1);
+                            }
+                            yield new OfficialYggdrasilSource(name, authHost, accountsHost, sessionHost, ordinal);
+                        }
+                        case BLESSING_SKIN -> {
+                            String apiRoot = config.getString(name.concat(".apiRoot"));
+                            if (!apiRoot.endsWith("/")) {
+                                apiRoot = apiRoot.concat("/");
+                            }
+                            ParseUtil.getPublicKey(apiRoot).ifPresent(BetterYggdrasilServicesKeyInfo.PUBLIC_KEYS::add);
+                            yield new BlessingSkinYggdrasilSource(name, apiRoot, ordinal);
+                        }
+                        case ELY_BY -> {
+                            String apiRoot = config.getString(name.concat(".apiRoot"));
+                            if (apiRoot == null) {
+                                apiRoot = "https://authserver.ely.by";
+                            }
+                            if (apiRoot.endsWith("/")) {
+                                apiRoot = apiRoot.substring(0, apiRoot.length() - 1);
+                            }
+                            // Ely.by does not require loading public key this way
+                            // as it uses standard Mojang mechanism
+                            yield new ElyByYggdrasilSource(name, apiRoot, ordinal);
+                        }
+                    });
+                } catch (Exception e) {
+                    MultiYggdrasil.LOGGER.error("Failed to load source config for {}, skipping this source", sourceRaw.getKey(), e);
                 }
-                case BLESSING_SKIN -> {
-                    String apiRoot = config.getString(name.concat(".apiRoot"));
-                    if (!apiRoot.endsWith("/")) {
-                        apiRoot = apiRoot.concat("/");
-                    }
-                    ParseUtil.getPublicKey(apiRoot).ifPresent(BetterYggdrasilServicesKeyInfo.PUBLIC_KEYS::add);
-                    yield new BlessingSkinYggdrasilSource(name, apiRoot, ordinal);
-                }
-            });
+            }
+            return new YggdrasilServersConfig(List.copyOf(sourceList));
+        } catch (Throwable e) {
+            MultiYggdrasil.LOGGER.error("Failed to parse config, using default config", e);
+            return DEFAULT;
         }
-        return new YggdrasilServersConfig(List.copyOf(sourceList));
     }
 }

@@ -97,8 +97,11 @@ public class ParseUtil {
                 .map(JsonPrimitive::getAsString)
                 .map(ParseUtil::parseSignaturePublicKey);
         } catch (IOException e) {
-            MultiYggdrasil.LOGGER.error("Failed to fetch metadata: {}", String.valueOf(e));
-            throw new IllegalStateException(e);
+            MultiYggdrasil.LOGGER.warn("Failed to fetch public key from {}: {}. Signatures may not be validated correctly.", url, e.getMessage());
+            return Optional.empty();
+        } catch (Exception e) {
+            MultiYggdrasil.LOGGER.warn("Failed to parse public key from {}: {}. Signatures may not be validated correctly.", url, e.getMessage());
+            return Optional.empty();
         }
     }
 }

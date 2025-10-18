@@ -21,6 +21,15 @@ public abstract class BaseYggdrasilSource implements Environment, Comparable<Bas
 
     public abstract Map<String, Object> serialize();
 
+    /**
+     * Returns the base path for session requests.
+     * By default returns "/session/minecraft/" (Mojang standard).
+     * Can be overridden for sources with different API structure (e.g., Ely.by).
+     */
+    public String getSessionBasePath() {
+        return "/session/minecraft/";
+    }
+
     @Override
     public String getServicesHost() {
         throw new UnsupportedOperationException(

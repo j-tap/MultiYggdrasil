@@ -28,6 +28,8 @@ import com.mojang.util.UUIDTypeAdapter;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import zh.qiushui.mod.multiyggdrasil.yggdrasil.BaseYggdrasilSource;
+import zh.qiushui.mod.multiyggdrasil.yggdrasil.YggdrasilSourceType;
 
 import javax.annotation.Nullable;
 import java.net.InetAddress;
@@ -61,9 +63,14 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
     public BetterYggdrasilMcSessionService(final BetterYggdrasilAuthService service, List<Environment> envs) {
         super(service);
         for (Environment env : envs) {
-            String baseUrl = env.getSessionHost() + "/session/minecraft/";
+            // Use getSessionBasePath() to support different API structures
+            // Mojang: /session/minecraft/, Ely.by: /session/
+            String sessionBasePath = (env instanceof BaseYggdrasilSource) 
+                ? ((BaseYggdrasilSource) env).getSessionBasePath() 
+                : "/session/minecraft/";
+            String baseUrl = env.getSessionHost() + sessionBasePath;
+            
             baseUrls.add(baseUrl);
-
             joinUrls.add(HttpAuthenticationService.constantURL(baseUrl + "join"));
             checkUrls.add(HttpAuthenticationService.constantURL(baseUrl + "hasJoined"));
         }
@@ -77,7 +84,12 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
         request.selectedProfile = profile.getId();
         request.serverId = serverId;
 
-        getAuthenticationService().makeRequest(joinUrls, request, Response.class);
+        try {
+            getAuthenticationService().makeRequest(joinUrls, request, Response.class);
+        } catch (AuthenticationException e) {
+            LOGGER.error("Failed to join server for user {}: {}", profile.getName(), e.getMessage());
+            throw e;
+        }
     }
 
     @Override
@@ -94,13 +106,15 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
             arguments.put("ip", address.getHostAddress());
         }
 
-        for (URL url : checkUrls) {
-            url = HttpAuthenticationService.concatenateURL(url, HttpAuthenticationService.buildQuery(arguments));
+        for (URL baseCheckUrl : checkUrls) {
+            URL url = HttpAuthenticationService.concatenateURL(baseCheckUrl, HttpAuthenticationService.buildQuery(arguments));
             try {
                 final HasJoinedMinecraftServerResponse response = getAuthenticationService().makeRequest(
                     url, null, HasJoinedMinecraftServerResponse.class);
 
-                if (response == null || response.getId() == null) continue;
+                if (response == null || response.getId() == null) {
+                    continue;
+                }
                 final GameProfile result = new GameProfile(response.getId(), user.getName());
 
                 if (response.getProperties() != null) {
@@ -109,10 +123,13 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
 
                 return result;
             } catch (final AuthenticationUnavailableException e) {
+                LOGGER.error("Authentication unavailable: {}", e.getMessage());
                 throw e;
-            } catch (final AuthenticationException ignored) {
+            } catch (final AuthenticationException e) {
+                LOGGER.debug("Authentication failed: {}", e.getMessage());
             }
         }
+        LOGGER.warn("Failed to authenticate {} - no valid response from any server", user.getName());
         return null;
     }
 
@@ -185,22 +202,20 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
             try {
                 URL url = HttpAuthenticationService.constantURL(baseUrl + "profile/" + UUIDTypeAdapter.fromUUID(profile.getId()));
                 url = HttpAuthenticationService.concatenateURL(url, "unsigned=" + !requireSecure);
+                
                 final MinecraftProfilePropertiesResponse response = getAuthenticationService().makeRequest(
                     url, null, MinecraftProfilePropertiesResponse.class);
 
                 if (response == null) {
-                    LOGGER.debug("Couldn't fetch profile properties for {} as the profile does not exist", profile);
                     return profile;
                 } else {
                     final GameProfile result = new GameProfile(response.getId(), response.getName());
                     result.getProperties().putAll(response.getProperties());
                     profile.getProperties().putAll(response.getProperties());
-
-                    LOGGER.debug("Successfully fetched profile properties for {}", result);
                     return result;
                 }
             } catch (final AuthenticationException | IllegalArgumentException e) {
-                LOGGER.warn("Couldn't look up profile properties for {} on url {}.", profile.getId(), baseUrl, e);
+                LOGGER.debug("Profile URL failed: {}", e.getMessage());
             }
         }
         LOGGER.warn("Couldn't look up profile properties for {}", profile.getId());
@@ -212,4 +227,3 @@ public class BetterYggdrasilMcSessionService extends HttpMinecraftSessionService
         return (BetterYggdrasilAuthService) super.getAuthenticationService();
     }
 }
-
